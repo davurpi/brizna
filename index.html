@@ -1,0 +1,350 @@
+<!doctype html>
+<html lang="es">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cómo se hizo Brizna</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Atkinson+Hyperlegible:wght@400;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+  /* Concepto: un cuaderno de campo del bosque del juego. Fondo de follaje
+     nocturno, texto en una sola columna de lectura, y los pasos como un
+     sendero numerado porque el orden real del proceso es la información. */
+  :root {
+    color-scheme: dark;
+    --bosque: #0c1f1b;      /* fondo */
+    --claro: #14322b;       /* superficies */
+    --corteza: #1d4439;     /* bordes y líneas */
+    --niebla: #e7f3e4;      /* texto */
+    --musgo: #a3bfb2;       /* texto secundario */
+    --ojo: #ffd166;         /* ámbar de los ojos de Brizna: acento */
+    --brote: #9be36f;       /* verde hoja: enlaces y marcas */
+    --display: "Cormorant Garamond", "Palatino Linotype", Georgia, serif;
+    --texto: "Atkinson Hyperlegible", "Segoe UI", system-ui, sans-serif;
+    --mono: "JetBrains Mono", Consolas, "Courier New", monospace;
+  }
+  * { box-sizing: border-box; }
+  body {
+    background: var(--bosque);
+    color: var(--niebla);
+    font-family: var(--texto);
+    font-size: 1.0625rem;
+    line-height: 1.65;
+  }
+  .wrap {
+    max-width: 62rem;
+    margin: 0 auto;
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+  }
+  .prose { max-width: 42rem; }
+  h1, h2, h3 { font-family: var(--display); text-wrap: balance; line-height: 1.1; margin: 0; }
+  h1 { font-size: clamp(2.8rem, 9vw, 5.5rem); font-weight: 700; letter-spacing: 0.01em; color: var(--niebla); }
+  h2 { font-size: clamp(2rem, 5vw, 2.9rem); font-weight: 700; }
+  h3 { font-size: 1.6rem; font-weight: 700; }
+  p { margin: 0; }
+  a { color: var(--brote); }
+  a:focus-visible, button:focus-visible { outline: 3px solid var(--ojo); outline-offset: 3px; }
+  .eyebrow {
+    font-size: 0.8rem; letter-spacing: 0.16em; text-transform: uppercase;
+    color: var(--ojo); font-weight: 700;
+  }
+  .muted { color: var(--musgo); }
+  figure { margin: 0; }
+  figure img { display: block; width: 100%; height: auto; border-radius: 10px; border: 1px solid var(--corteza); }
+  figcaption { font-size: 0.9rem; color: var(--musgo); margin-top: 0.5rem; }
+
+  /* Cabecera */
+  .hero { padding-block: 3rem 2.5rem; }
+  .hero .wrap { display: grid; gap: 1.5rem; }
+  .hero p.lead { font-size: 1.3rem; max-width: 38rem; color: var(--niebla); }
+
+  /* Cifras */
+  .cifras { display: grid; grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr)); gap: 0.75rem; }
+  .cifra { background: var(--claro); border: 1px solid var(--corteza); border-radius: 10px; padding: 0.9rem 1rem; }
+  .cifra b { display: block; font-family: var(--display); font-size: 2.6rem; line-height: 1; color: var(--ojo); font-variant-numeric: tabular-nums; }
+  .cifra span { font-size: 0.92rem; color: var(--musgo); }
+
+  section { padding-block: 2.75rem; border-top: 1px solid var(--corteza); }
+  section > .wrap { display: grid; gap: 1.5rem; }
+  .stack { display: grid; gap: 1rem; }
+
+  /* Sendero de pasos */
+  .sendero { list-style: none; margin: 0; padding: 0; display: grid; gap: 2.25rem; counter-reset: paso; }
+  .sendero > li { display: grid; grid-template-columns: 3.25rem minmax(0, 1fr); gap: 1rem; counter-increment: paso; }
+  .sendero > li::before {
+    content: counter(paso);
+    font-family: var(--display); font-size: 2.2rem; font-weight: 700; line-height: 1;
+    color: var(--bosque); background: var(--ojo);
+    width: 3.25rem; height: 3.25rem; border-radius: 50%;
+    display: grid; place-items: center;
+  }
+  .paso { display: grid; gap: 0.9rem; min-width: 0; }
+  .paso p { max-width: 40rem; }
+
+  /* Prompts copiables */
+  .prompt { background: #071512; border: 1px solid var(--corteza); border-radius: 10px; min-width: 0; }
+  .prompt header { display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; padding: 0.5rem 0.75rem 0.5rem 1rem; border-bottom: 1px solid var(--corteza); }
+  .prompt header span { font-size: 0.8rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--musgo); }
+  .prompt pre { margin: 0; padding: 1rem; font-family: var(--mono); font-size: 0.88rem; line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere; color: var(--niebla); }
+  .prompt button {
+    font: 700 0.85rem var(--texto); color: var(--bosque); background: var(--brote);
+    border: 0; border-radius: 6px; padding: 0.45rem 0.8rem; cursor: pointer; white-space: nowrap;
+  }
+  .prompt button:hover { background: var(--ojo); }
+
+  /* Listas y tabla */
+  .lista { margin: 0; padding-left: 1.2rem; display: grid; gap: 0.5rem; max-width: 42rem; }
+  .dos { display: grid; grid-template-columns: repeat(auto-fit, minmax(17rem, 1fr)); gap: 1.25rem; }
+  .tarjeta { background: var(--claro); border: 1px solid var(--corteza); border-radius: 10px; padding: 1.1rem 1.2rem; display: grid; gap: 0.6rem; align-content: start; min-width: 0; }
+  .tabla { overflow-x: auto; }
+  table { border-collapse: collapse; width: 100%; min-width: 30rem; }
+  th, td { text-align: left; padding: 0.6rem 0.8rem; border-bottom: 1px solid var(--corteza); vertical-align: top; }
+  th { font-size: 0.8rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--musgo); font-weight: 700; }
+  code { font-family: var(--mono); font-size: 0.9em; background: #071512; padding: 0.1em 0.35em; border-radius: 4px; }
+  .jugar { display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: center; }
+  .jugar a { font: 700 1rem var(--texto); text-decoration: none; border-radius: 8px; padding: 0.8rem 1.2rem; border: 1px solid var(--brote); color: var(--brote); }
+  .jugar a.principal { background: var(--brote); color: var(--bosque); font-size: 1.15rem; }
+  .jugar a:hover { background: var(--ojo); border-color: var(--ojo); color: var(--bosque); }
+  .jugar small { flex-basis: 100%; color: var(--musgo); }
+  footer { padding-block: 2rem 3rem; border-top: 1px solid var(--corteza); color: var(--musgo); font-size: 0.92rem; }
+</style>
+
+<header class="hero">
+  <div class="wrap">
+    <p class="eyebrow">Diario de desarrollo</p>
+    <h1>Brizna: El Bosque Dormido</h1>
+    <p class="lead">Un Metroidvania de 25 niveles, con jefes, música y versión móvil, hecho conversando con una IA. No escribí ni una línea de código a mano. Aquí cuento cómo fue y cómo puedes hacer el tuyo.</p>
+    <figure>
+      <img src="img/portada.jpg" alt="Los cinco aspectos de Brizna, un pequeño espíritu del bosque con capucha de hoja, bajo el título del juego" width="1280" height="720">
+    </figure>
+    <div class="jugar">
+      <a class="principal" href="jugar/">Jugar online</a>
+      <a href="https://github.com/davurpi/brizna/releases/download/v1.0/Brizna.apk">Android (APK, 34 MB)</a>
+      <a href="https://github.com/davurpi/brizna/releases/download/v1.0/Brizna.exe">Windows (108 MB)</a>
+      <a href="https://youtu.be/I7FHEzFziro">Ver el vídeo</a>
+      <small>Gratis. En el navegador se juega con teclado; en Android, con botones táctiles.</small>
+    </div>
+    <div class="cifras">
+      <div class="cifra"><b>25</b><span>niveles en cuatro zonas</span></div>
+      <div class="cifra"><b>3</b><span>jefes con combate propio</span></div>
+      <div class="cifra"><b>5</b><span>aspectos, cada uno con su espada</span></div>
+      <div class="cifra"><b>13</b><span>checkpoints</span></div>
+      <div class="cifra"><b>0</b><span>líneas de código escritas a mano</span></div>
+    </div>
+  </div>
+</header>
+
+<section>
+  <div class="wrap">
+    <div class="stack prose">
+      <p class="eyebrow">El juego</p>
+      <h2>Qué es Brizna</h2>
+      <p>Eres un pequeño espíritu del bosque armado con una rama. Corres, saltas más alto cuanto más mantienes el botón, te agachas para pasar bajo ramas bajas y, cuando despiertas el Soplo de Viento, haces un dash en el aire. Por el camino hay cinco aspectos escondidos, uno cada seis niveles, y tres jefes que sellan las puertas hasta que los vences.</p>
+      <p>Está hecho en Godot 4. El mundo es 3D pero se juega de lado: los bloques tienen volumen y los personajes son ilustraciones planas, lo que se suele llamar 2.5D.</p>
+    </div>
+    <figure>
+      <img src="img/jefes.jpg" alt="Capturas de los tres combates de jefe: la Reina Polilla, el Rey Hongo y el Señor de las Espinas, con su barra de vida arriba" width="1280" height="720">
+      <figcaption>Los tres jefes: Reina Polilla (nivel 10), Rey Hongo (nivel 20) y Señor de las Espinas (nivel 25).</figcaption>
+    </figure>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <div class="stack prose">
+      <p class="eyebrow">El proceso</p>
+      <h2>Cómo lo hice, en el orden real</h2>
+      <p class="muted">Todo salió de una sola conversación larga. Yo pedía, probaba el resultado en Godot y decía qué no me gustaba.</p>
+    </div>
+
+    <ol class="sendero">
+      <li><div class="paso">
+        <h3>Un primer mensaje con la idea</h3>
+        <p>Empecé describiendo el género, el protagonista y los controles. Con eso la IA creó el proyecto entero de Godot: carpetas, el movimiento del personaje, tres salas conectadas, enemigos y un dash que se desbloquea.</p>
+        <div class="prompt">
+          <header><span>Mi primer mensaje</span><button type="button" data-copy="p1">Copiar</button></header>
+          <pre id="p1">Quiero crear un juego Metroidvania en 3D en Godot 4 inspirado en las mecánicas del género (salto preciso, ataque cuerpo a cuerpo, un dash en el aire y exploración). El protagonista es un pequeño espíritu del bosque con una rama como espada. Dame la estructura de carpetas del proyecto y el script completo en GDScript para el movimiento del personaje, incluyendo salto variable (salta más alto si mantienes pulsado el botón) y un dash.
+
+Los controles son W para saltar, D para derecha, A para izquierda y S para agacharse. Haz los sprites y los niveles, con diseños propios que no copien ningún juego existente.</pre>
+        </div>
+      </div></li>
+
+      <li><div class="paso">
+        <h3>Probar y pedir cambios, una y otra vez</h3>
+        <p>Abrí el juego, me gustó cómo se movía y pedí lo que echaba en falta: un menú al iniciar, mejores gráficos y un personaje menos infantil. Cada mensaje era corto y concreto. La IA añadió texturas generadas por ruido, hierba, luciérnagas y rayos de luz.</p>
+        <p>Lo importante aquí es decir lo que no te gusta sin rodeos. "No me gusta" fue uno de mis mensajes más útiles.</p>
+      </div></li>
+
+      <li><div class="paso">
+        <h3>El arte, con un generador de imágenes</h3>
+        <p>Los primeros personajes estaban dibujados por código y se notaba. Pasé a generar las ilustraciones con ChatGPT: primero un mensaje fijando el estilo y después un personaje por mensaje en el mismo chat, para que todos se parezcan.</p>
+        <div class="prompt">
+          <header><span>Mensaje de estilo</span><button type="button" data-copy="p2">Copiar</button></header>
+          <pre id="p2">Voy a pedirte varios sprites para un videojuego 2D de plataformas y exploración ambientado en un bosque antiguo y misterioso. Todos deben compartir exactamente este estilo:
+
+- Ilustración 2D dibujada a mano, de calidad profesional de videojuego indie.
+- Contorno de tinta oscuro y limpio, sombreado suave tipo cel shading, formas simples y muy legibles, silueta clara.
+- Paleta: verdes bosque, turquesa oscuro y toques de luz ámbar.
+- Vista lateral de perfil, cuerpo entero, un solo personaje centrado, sin suelo ni sombra en el suelo.
+- Fondo totalmente transparente (PNG con canal alfa), imagen cuadrada.
+- Sin texto, sin marcos, sin marcas de agua.
+- Diseños totalmente originales: no imites personajes de juegos existentes.</pre>
+        </div>
+        <figure>
+          <img src="img/arte.jpg" alt="Hoja con todo el arte: Brizna en cinco aspectos, la rama espada, el bicho de espinas, la polilla, el hongo, el guardián y Vieja Raíz" width="1500" height="620">
+          <figcaption>Los aspectos son el mismo personaje pidiendo "misma pose, cambia solo los colores".</figcaption>
+        </figure>
+      </div></li>
+
+      <li><div class="paso">
+        <h3>Animar sin dibujar fotogramas</h3>
+        <p>Una ilustración generada es una sola pieza, así que no se puede mover una pierna sin más. Hubo dos trucos. Para Brizna, un pequeño programa recorta las dos piernas de la imagen y el juego las hace girar desde la cadera, y la espada es una imagen aparte que gira en la mano. Para los enemigos, la imagen se deforma por zonas: la franja de las patas da pasos, las alas se pliegan y el brazo se lanza al golpear.</p>
+        <figure>
+          <img src="img/skins.jpg" alt="Fotogramas de dos aspectos de Brizna corriendo, golpeando con la espada y saltando" width="1280" height="480">
+          <figcaption>Correr, golpe y salto con dos aspectos distintos, cada uno con su espada.</figcaption>
+        </figure>
+        <figure>
+          <img src="img/enemigos.jpg" alt="Fotogramas seguidos de un bicho caminando y de la Reina Polilla batiendo las alas" width="1280" height="560">
+          <figcaption>Las alas de la Reina Polilla se pliegan y despliegan deformando un único dibujo.</figcaption>
+        </figure>
+      </div></li>
+
+      <li><div class="paso">
+        <h3>Niveles escritos como texto</h3>
+        <p>Cada nivel es una cuadrícula de caracteres: <code>#</code> es un bloque, <code>^</code> son espinas, <code>E</code> un enemigo, una letra minúscula una puerta. Los siete primeros están hechos a mano. Del 8 al 25 los monta un generador combinando tramos de diez casillas que siempre empiezan y acaban a la misma altura, así cualquier combinación se puede recorrer.</p>
+        <div class="prompt">
+          <header><span>Un nivel de verdad</span><button type="button" data-copy="p3">Copiar</button></header>
+          <pre id="p3">########################################
+#......................................#
+#.........................###..........#
+#....................###...............#
+#...............###....................#
+c.............P.....N.........E........a
+###^^^^^^^^#############################
+########################################</pre>
+        </div>
+        <figure>
+          <img src="img/niveles.jpg" alt="Cuatro niveles con paletas distintas: verde, ámbar, violeta y dorado" width="1280" height="720">
+          <figcaption>Cada zona tiene su color, y las vidas cambian de dibujo según el aspecto que llevas.</figcaption>
+        </figure>
+      </div></li>
+
+      <li><div class="paso">
+        <h3>Jefes, checkpoints y dificultad</h3>
+        <p>Pedí un jefe cada diez niveles, barras de vida sobre los enemigos y checkpoints. Los jefes sellan las puertas y tienen su propio comportamiento: uno cae en picado, otro salta y suelta crías, el último embiste. Los enemigos normales ganan vida y velocidad a medida que avanzas.</p>
+      </div></li>
+
+      <li><div class="paso">
+        <h3>Música y sonido sin archivos de nadie</h3>
+        <p>No había audio, así que la IA escribió un sintetizador: cuatro pistas en bucle (una por zona y una de combate) y diecisiete efectos, todos generados con fórmulas. Al no usar grabaciones ajenas, no hay que preocuparse por los derechos.</p>
+      </div></li>
+
+      <li><div class="paso">
+        <h3>La versión móvil</h3>
+        <p>Los botones táctiles disparan las mismas acciones que las teclas, por lo que el juego no tuvo que cambiar. Godot exporta el mismo proyecto a Android. Para iPhone hace falta un Mac con Xcode y una cuenta de desarrollador de Apple.</p>
+        <figure>
+          <img src="img/movil.jpg" alt="El juego con botones táctiles: flechas a la izquierda y salto, ataque y dash a la derecha" width="1280" height="720">
+        </figure>
+      </div></li>
+    </ol>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <div class="stack prose">
+      <p class="eyebrow">Tu turno</p>
+      <h2>Cómo puedes hacer el tuyo</h2>
+    </div>
+    <div class="tabla">
+      <table>
+        <thead><tr><th>Qué necesitas</th><th>Para qué</th><th>Coste</th></tr></thead>
+        <tbody>
+          <tr><td>Godot 4</td><td>El motor donde se abre y se juega el proyecto</td><td>Gratis</td></tr>
+          <tr><td>Un asistente de IA que pueda crear archivos en tu ordenador (yo usé Claude)</td><td>Escribe el código, los niveles y el audio</td><td>Suscripción</td></tr>
+          <tr><td>Un generador de imágenes (yo usé ChatGPT)</td><td>Las ilustraciones de personajes y jefes</td><td>Suscripción</td></tr>
+          <tr><td>Paciencia para probar</td><td>Solo tú puedes decir si es divertido</td><td>Tu tiempo</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="stack prose">
+      <h3>El orden que te recomiendo</h3>
+      <ol class="lista">
+        <li><strong>Empieza por el movimiento.</strong> Si saltar y correr no se siente bien, nada de lo demás importa. No pidas arte hasta que te guste jugar con cuadrados.</li>
+        <li><strong>Pide una cosa por mensaje y pruébala.</strong> Los mensajes con una sola petición clara dieron mejor resultado que las listas largas.</li>
+        <li><strong>Fija el estilo del arte una vez.</strong> Un mensaje con las reglas y luego un personaje por mensaje en el mismo chat.</li>
+        <li><strong>Pide niveles editables.</strong> Que estén en texto o en un formato que puedas tocar tú sin la IA.</li>
+        <li><strong>Deja el pulido para el final.</strong> Música, portada y versión móvil cuando el juego ya esté entero.</li>
+      </ol>
+    </div>
+    <div class="prompt">
+      <header><span>Plantilla para tu primer mensaje</span><button type="button" data-copy="p4">Copiar</button></header>
+      <pre id="p4">Quiero crear un juego de [GÉNERO] en Godot 4. El protagonista es [PERSONAJE] y su habilidad principal es [HABILIDAD].
+
+Los controles son [TECLAS]. Quiero que el movimiento se sienta [preciso / flotante / rápido].
+
+Crea el proyecto completo para que pueda abrirlo y jugar ya: estructura de carpetas, movimiento del personaje, un par de niveles de prueba y un enemigo. Usa formas simples por ahora; el arte lo haremos después. Todos los diseños deben ser originales.</pre>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <div class="stack prose">
+      <p class="eyebrow">Lo que aprendí</p>
+      <h2>Lo que funciona y lo que no</h2>
+    </div>
+    <div class="dos">
+      <div class="tarjeta">
+        <h3>Funciona bien</h3>
+        <ul class="lista">
+          <li>Mandar una captura del error tal cual sale. Se arregla en un mensaje.</li>
+          <li>Pedir que todo se genere por código (niveles, audio, texturas): luego se puede regenerar cambiando un número.</li>
+          <li>Decir "como tú veas" cuando no tienes una opinión, y opinar fuerte cuando sí la tienes.</li>
+        </ul>
+      </div>
+      <div class="tarjeta">
+        <h3>Tiene límites</h3>
+        <ul class="lista">
+          <li>La IA no juega. Comprueba que el juego arranca, pero si un salto es injusto o un jefe es aburrido lo descubres tú.</li>
+          <li>Tampoco oye. La música puede sonar rara y nadie te avisará.</li>
+          <li>Las animaciones son deformaciones de un dibujo, no fotogramas hechos a mano. Se ve vivo, pero no es animación tradicional.</li>
+          <li>Un generador de imágenes puede rechazar un encargo inofensivo; yo tuve que resolver una espada recoloreando otra.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <p>Brizna: El Bosque Dormido. Hecho con Godot 4; código, niveles y audio escritos por Claude; ilustraciones generadas con ChatGPT.</p>
+  </div>
+</footer>
+
+<script>
+  // Botones de copiar: escriben el texto del bloque en el portapapeles y,
+  // si el visor no lo permite, seleccionan el texto para copiarlo a mano.
+  document.querySelectorAll("button[data-copy]").forEach(function (button) {
+    button.addEventListener("click", function () {
+      var block = document.getElementById(button.dataset.copy);
+      var done = function (label) {
+        button.textContent = label;
+        setTimeout(function () { button.textContent = "Copiar"; }, 1800);
+      };
+      var selectBlock = function () {
+        var range = document.createRange();
+        range.selectNodeContents(block);
+        var selection = window.getSelection();
+        selection.removeAllRanges();
+        selection.addRange(range);
+        done("Seleccionado");
+      };
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(block.textContent).then(function () { done("Copiado"); }, selectBlock);
+      } else {
+        selectBlock();
+      }
+    });
+  });
+</script>
