@@ -105,6 +105,7 @@
   .jugar a { font: 700 1rem var(--texto); text-decoration: none; border-radius: 8px; padding: 0.8rem 1.2rem; border: 1px solid var(--brote); color: var(--brote); }
   .jugar a.principal { background: var(--brote); color: var(--bosque); font-size: 1.15rem; }
   .jugar a:hover { background: var(--ojo); border-color: var(--ojo); color: var(--bosque); }
+  .jugar a[hidden] { display: none; }
   .jugar small { flex-basis: 100%; color: var(--musgo); }
   footer { padding-block: 2rem 3rem; border-top: 1px solid var(--corteza); color: var(--musgo); font-size: 0.92rem; }
 </style>
@@ -117,14 +118,14 @@
     <figure>
       <img src="img/portada.jpg" alt="Los cinco aspectos de Brizna, un pequeño espíritu del bosque con capucha de hoja, bajo el título del juego" width="1280" height="720">
     </figure>
-    <div class="jugar">
-      <a class="principal" href="jugar/">Jugar online</a>
-      <a href="https://github.com/davurpi/brizna/releases/download/v1.0/Brizna.apk">Android (APK)</a>
-      <a href="https://github.com/davurpi/brizna/releases/download/v1.0/Brizna.exe">Windows</a>
-      <a href="https://github.com/davurpi/brizna/releases/download/v1.0/Brizna-mac.zip">Mac</a>
-      <a href="https://github.com/davurpi/brizna/releases/download/v1.0/Brizna-linux.x86_64">Linux</a>
+    <div class="jugar" id="jugar">
+      <a class="principal" data-so="web" href="jugar/">Jugar online</a>
+      <a data-so="android" href="https://github.com/davurpi/brizna/releases/download/v1.0/Brizna.apk">Android (APK)</a>
+      <a data-so="windows" href="https://github.com/davurpi/brizna/releases/download/v1.0/Brizna.exe">Windows</a>
+      <a data-so="mac" href="https://github.com/davurpi/brizna/releases/download/v1.0/Brizna-mac.zip">Mac</a>
+      <a data-so="linux" href="https://github.com/davurpi/brizna/releases/download/v1.0/Brizna-linux.x86_64">Linux</a>
       <a href="https://youtu.be/l7FHEzFziro">Ver el vídeo</a>
-      <small>Gratis y para todos los dispositivos. En iPhone y iPad se juega desde «Jugar online», sin instalar nada. En Mac: descomprime el zip y, la primera vez, abre el juego con clic derecho → Abrir.</small>
+      <small id="jugar-nota">Gratis y para todos los dispositivos. En iPhone y iPad se juega desde «Jugar online», sin instalar nada. En Mac: descomprime el zip y, la primera vez, abre el juego con clic derecho → Abrir.</small>
     </div>
     <div class="cifras">
       <div class="cifra"><b>25</b><span>niveles en cuatro zonas</span></div>
@@ -349,4 +350,36 @@ Crea el proyecto completo para que pueda abrirlo y jugar ya: estructura de carpe
       }
     });
   });
+</script>
+<script>
+  // Recomienda la versión del dispositivo desde el que se visita la página.
+  (function () {
+    var ua = navigator.userAgent, tactil = navigator.maxTouchPoints > 1, so = "web";
+    if (/Android/i.test(ua)) so = "android";
+    else if (/iPhone|iPad|iPod/i.test(ua) || (/Macintosh/i.test(ua) && tactil)) so = "ios";
+    else if (/Windows/i.test(ua)) so = "windows";
+    else if (/Macintosh|Mac OS X/i.test(ua)) so = "mac";
+    else if (/Linux|X11/i.test(ua)) so = "linux";
+    var caja = document.getElementById("jugar"), nota = document.getElementById("jugar-nota");
+    if (!caja) return;
+    var textos = {
+      android: "Estás en Android: instala el APK para jugar con botones táctiles, o juega online sin instalar nada.",
+      ios: "Estás en iPhone o iPad: pulsa «Jugar online» y gira el móvil en horizontal. Se juega con botones táctiles, sin instalar nada.",
+      windows: "Estás en Windows: descarga el juego o juega online. Se juega con teclado.",
+      mac: "Estás en Mac: descarga el zip, descomprímelo y, la primera vez, abre el juego con clic derecho → Abrir. También puedes jugar online.",
+      linux: "Estás en Linux: descarga el juego, dale permiso de ejecución y ábrelo. También puedes jugar online."
+    };
+    var propio = caja.querySelector('[data-so="' + so + '"]'), online = caja.querySelector('[data-so="web"]');
+    if (so === "ios") {
+      // En iPhone y iPad no hay descarga: solo se deja la versión online.
+      caja.querySelectorAll("[data-so]").forEach(function (a) { if (a !== online) a.hidden = true; });
+    } else if (propio && propio !== online) {
+      online.classList.remove("principal");
+      propio.classList.add("principal");
+      propio.textContent = "Descargar para " + propio.textContent.replace(" (APK)", "");
+      caja.insertBefore(propio, caja.firstChild);
+      if (so === "android") caja.querySelectorAll('[data-so="windows"],[data-so="mac"],[data-so="linux"]').forEach(function (a) { a.hidden = true; });
+    }
+    if (textos[so]) nota.textContent = textos[so];
+  })();
 </script>
